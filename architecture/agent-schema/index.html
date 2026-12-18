@@ -26,7 +26,7 @@
       
       
       <link rel="icon" href="../../assets/images/favicon.ico">
-      <meta name="generator" content="zensical-0.0.72">
+      <meta name="generator" content="zensical-0.0.74">
     
     
       
@@ -829,6 +829,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#the-generated-settings-snapshot" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        The generated settings snapshot
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#related-documentation" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -879,7 +890,7 @@
 <li><strong>IDE autocompletion</strong> — the schema can be published to <a href="https://www.schemastore.org/">SchemaStore</a> so editors like VS Code automatically validate and complete configuration files.</li>
 <li><strong>Automatic generation of <code>datadog.yaml.example</code> and <code>system-probe.yaml.example</code></strong> — the example file shipped with the Agent is generated directly from the schema, ensuring it stays in sync.</li>
 <li><strong>Type-safe code generation</strong> — Go configuration code can be generated from the schema, removing the imperative setup code entirely.</li>
-<li><strong>Runtime validation</strong>  — The user configuration can be validated at runtime by the Agent allowing automatic fallback to default upon an invalid value.</li>
+<li><strong>Runtime validation</strong>  — The Agent validates the user configuration at runtime and reports each invalid value as a configuration warning (shown by <code>agent status</code> and in flares) and to the health platform. Invalid values are kept as they are, unless <code>schema.enforce</code> is enabled (disabled by default): they are then reverted to their default. This is done by the <a href="https://github.com/DataDog/datadog-agent/tree/main/comp/core/schema">schema component</a>. Validation links the JSON schema library and the embedded schemas into the binary, so only the Agent <code>run</code> and <code>experimental check-config</code> commands use the real implementation (<code>core.WithSchema(schemafx.Module())</code>); every other binary uses the noop one.</li>
 </ul>
 <h2 id="terminology">Terminology<a class="headerlink" href="#terminology" title="Permanent link">&para;</a></h2>
 <ul>
@@ -924,11 +935,19 @@
 <p>The schema files under <code>pkg/config/schema/yaml/</code> are the source of truth and are edited by hand (or through <code>schema.add-setting</code>). Everything else is derived from them:</p>
 <ul>
 <li><code>schema.lint</code> validates the hand-written schema.</li>
-<li><code>schema.codegen</code> generates the <code>pkg/config/setup</code> Go files that register the settings. Bazel runs the same logic automatically via <code>//pkg/config/setup:codegen_settings</code>.</li>
+<li><code>schema.codegen</code> generates the Go files that register the settings into <code>pkg/config/setup/generatedsettings_local</code>, which in-repo builds use. Bazel runs the same logic automatically via <code>//pkg/config/setup/generatedsettings_local:codegen_settings</code>.</li>
+<li><code>schema.codegen-snapshot</code> refreshes <code>pkg/config/setup/generatedsettings</code>, the committed snapshot of those files that external consumers of <code>pkg/config/setup</code> (such as the OTel Collector) build against. See <a href="#the-generated-settings-snapshot">the generated settings snapshot</a>.</li>
 <li><code>schema.template</code> renders the shipped <code>datadog.yaml.example</code> and <code>system-probe.yaml.example</code> files.</li>
-<li><code>schema.produce-embedded</code> / <code>schema.compress</code> build the artifact embedded into the Agent binary; <code>schema.produce-jsonschema</code> builds the pure JSON Schema for external consumers.</li>
+<li><code>schema.produce-embedded</code> / <code>schema.compress</code> build the artifact embedded into the Agent binary; <code>schema.produce-jsonschema</code> builds the JSON Schema for external consumers. It keeps only standard JSON Schema keywords, plus <code>patternErrorMessage</code> (an editor keyword) on the format definitions. Both it and the embedded schema replace the custom Agent formats (<code>format: duration</code>, <code>format: url</code>) with the regexp they stand for, so the Agent and external tools validate those values the same way (see <a href="../../reference/agent-schema/keywords/#format"><code>format</code></a>).</li>
 <li><code>schema.locate</code> finds where a setting is declared.</li>
 </ul>
+<h2 id="the-generated-settings-snapshot">The generated settings snapshot<a class="headerlink" href="#the-generated-settings-snapshot" title="Permanent link">&para;</a></h2>
+<p>The generated Go code lives in its own module, <code>github.com/DataDog/datadog-agent/pkg/config/setup/generatedsettings</code>, which <code>pkg/config/setup</code> imports. The module has two copies:</p>
+<ul>
+<li><code>pkg/config/setup/generatedsettings_local</code> is the copy in-repo builds use: <code>go.work</code> and every in-repo <code>replace</code> directive point to it, through the <code>workspace_path</code> attribute of the module in <code>modules.yml</code>. Its generated <code>*.go</code> files are gitignored and regenerated by every <code>dda inv</code> build, test, lint, and tidy, and by Bazel, so they always match the schema. Its <code>go.mod</code> and <code>go.sum</code> are committed and maintained by <code>dda inv tidy</code>, along with a hand-written <code>doc.go</code> that keeps the package and its dependencies resolvable on a fresh checkout, before codegen has run.</li>
+<li><code>pkg/config/setup/generatedsettings</code> is a committed snapshot. In-repo builds never use it: it is what external consumers download at a released tag, since they get no codegen step.</li>
+</ul>
+<p>Release automation regenerates the snapshot for every RC and final Agent version, before the version is tagged: the agentrelease worker dispatches the <code>update-generatedsettings</code> workflow on the version's release branch (<code>7.X.x</code>). The workflow runs <code>dda inv release.update-generatedsettings</code> (and so <code>schema.codegen-snapshot</code>) without write access and uploads the snapshot as an artifact; the worker commits it to the version's release.json PR, before it updates the Go modules there. Don't refresh it or edit it in your PRs. External consumers pick up schema changes at the next RC.</p>
 <h2 id="related-documentation">Related documentation<a class="headerlink" href="#related-documentation" title="Permanent link">&para;</a></h2>
 <ul>
 <li>Read the <a href="examples/">annotated examples</a> to understand settings, sections, and nested values.</li>
@@ -1087,10 +1106,10 @@
       
         
         
-      <script id="__config" type="application/json">{"annotate":null,"base":"../..","features":["content.action.edit","content.code.copy","content.tabs.link","content.tooltips","navigation.expand","navigation.footer","navigation.indexes","navigation.instant","navigation.sections","navigation.tabs","navigation.tabs.sticky"],"redirect":null,"search":"../../assets/javascripts/workers/search.c47bb847.min.js","tags":null,"translations":{"clipboard.copied":"Copied to clipboard","clipboard.copy":"Copy to clipboard","clipboard.error":"Could not copy to clipboard","search.result.more.one":"1 more on this page","search.result.more.other":"# more on this page","search.result.none":"No matching documents","search.result.one":"1 matching document","search.result.other":"# matching documents","search.result.placeholder":"Type to start searching","search.result.term.missing":"Missing","select.version":"Select version"},"version":null}</script>
+      <script id="__config" type="application/json">{"annotate":null,"base":"../..","features":["content.action.edit","content.code.copy","content.tabs.link","content.tooltips","navigation.expand","navigation.footer","navigation.indexes","navigation.instant","navigation.sections","navigation.tabs","navigation.tabs.sticky"],"redirect":null,"search":"../../assets/javascripts/workers/search.719e0d91.min.js","tags":null,"translations":{"clipboard.copied":"Copied to clipboard","clipboard.copy":"Copy to clipboard","clipboard.error":"Could not copy to clipboard","search.result.more.one":"1 more on this page","search.result.more.other":"# more on this page","search.result.none":"No matching documents","search.result.one":"1 matching document","search.result.other":"# matching documents","search.result.placeholder":"Type to start searching","search.result.term.missing":"Missing","select.version":"Select version"},"version":null}</script>
     
     
-      <script src="../../assets/javascripts/bundle.10ee5ab6.min.js"></script>
+      <script src="../../assets/javascripts/bundle.d31f0ffa.min.js"></script>
       
         <script src="../../assets/javascripts/navigation-roots.js"></script>
       

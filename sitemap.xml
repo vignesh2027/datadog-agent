@@ -43,6 +43,9 @@
         <loc>https://datadoghq.dev/datadog-agent/guidelines/testing/test-categories/</loc>
       </url>
       <url>
+        <loc>https://datadoghq.dev/datadog-agent/how-to/actions/kubernetes-generator/</loc>
+      </url>
+      <url>
         <loc>https://datadoghq.dev/datadog-agent/how-to/agent-schema/settings/</loc>
       </url>
       <url>
@@ -97,7 +100,22 @@
         <loc>https://datadoghq.dev/datadog-agent/how-to/run-jmxfetch/</loc>
       </url>
       <url>
+        <loc>https://datadoghq.dev/datadog-agent/how-to/test/ci-trigger/</loc>
+      </url>
+      <url>
         <loc>https://datadoghq.dev/datadog-agent/how-to/test/e2e/</loc>
+      </url>
+      <url>
+        <loc>https://datadoghq.dev/datadog-agent/how-to/test/e2e/bazel-package-limitations/</loc>
+      </url>
+      <url>
+        <loc>https://datadoghq.dev/datadog-agent/how-to/test/e2e/benchmarkeks/</loc>
+      </url>
+      <url>
+        <loc>https://datadoghq.dev/datadog-agent/how-to/test/e2e/benchmarkeks/how-it-works/</loc>
+      </url>
+      <url>
+        <loc>https://datadoghq.dev/datadog-agent/how-to/test/e2e/benchmarkeks/statistics/</loc>
       </url>
       <url>
         <loc>https://datadoghq.dev/datadog-agent/how-to/test/e2e/custom-amis/</loc>
@@ -110,6 +128,9 @@
       </url>
       <url>
         <loc>https://datadoghq.dev/datadog-agent/how-to/test/e2e/writing/</loc>
+      </url>
+      <url>
+        <loc>https://datadoghq.dev/datadog-agent/how-to/test/log-processing-ottl/</loc>
       </url>
       <url>
         <loc>https://datadoghq.dev/datadog-agent/how-to/test/manual-qa/</loc>
@@ -161,6 +182,9 @@
       </url>
       <url>
         <loc>https://datadoghq.dev/datadog-agent/reference/images/dev/</loc>
+      </url>
+      <url>
+        <loc>https://datadoghq.dev/datadog-agent/reference/logs/ottl-processing/</loc>
       </url>
       <url>
         <loc>https://datadoghq.dev/datadog-agent/setup/manual/</loc>
